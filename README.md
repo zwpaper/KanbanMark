@@ -1,167 +1,83 @@
-# Kanban Mark
+# KanbanMark
 
-A Chrome extension that displays your bookmarks in a visual kanban board layout, making it easier to organize and manage your bookmarks.
+KanbanMark replaces Chrome’s new tab page with a board for your Chrome bookmarks. Open your everyday sites with a click, find links you saved earlier, and organize them as you go.
 
-![KanbanMark Screenshot](screenshots/screenshot-1.jpg)
-![KanbanMark Screenshot](screenshots/screenshot-2.jpg)
-![KanbanMark Screenshot](screenshots/screenshot-3.jpg)
-![KanbanMark Screenshot](screenshots/screenshot-4.jpg)
-![KanbanMark Screenshot](screenshots/screenshot-5.jpg)
+[Website](https://ikw.app/kanbanmark/) · [Privacy policy](https://ikw.app/kanbanmark/privacy.html) · [Report an issue](https://github.com/zwpaper/bookmark-kanban-extension/issues)
 
-## Features
+![KanbanMark in Chrome, showing bookmark columns for daily sites, developer resources, and other bookmarks](screenshots/screenshot-1.jpg)
 
-1. **📋 Visual Kanban Board Layout** - Organize bookmarks in a clean, intuitive column-based interface with drag-and-drop functionality
+## Use the board
 
-2. **🔍 Powerful Command Palette** - VS Code-style quick search for instantly finding and navigating to any bookmark
+- **Open your usual sites.** Put them in a Chrome bookmarks bar folder and click their cards from a new tab. In board settings, choose whether cards open in the current tab or a new one.
+- **Find an old bookmark.** Click **Search bookmarks** or press `Ctrl` / `Cmd` + `Shift` + `P`. Search by title or URL. Use the arrow keys to pick a result, `Enter` to open it in a new tab, or `Tab` to locate its card when it appears on the board.
+- **Organize as you go.** Drag a column by its header, reorder cards within a column, or move a card between columns to change its Chrome bookmark folder. Double-click a regular folder heading to rename the folder.
+- **Edit a card.** Use the pencil to change its title or URL and optionally set an emoji icon. Add a hashtag such as `#docs` to the title to display it as a label. The trash button asks for confirmation before deleting the Chrome bookmark.
 
-3. **🎨 Customizable Appearance** - Multiple themes (Default, Dark, Green, Purple, High Contrast) and display modes (single/double line)
+![Search open with matching bookmarks, URLs, and folder paths](screenshots/screenshot-2.jpg)
 
-4. **💾 Layout Persistence** - Automatically saves your custom column and bookmark arrangement across sessions
+<details>
+<summary>See bookmark editing, dark mode, and a fresh profile</summary>
 
-5. **🔄 Real-time Synchronization** - Instant updates when bookmarks are added, edited, or removed in Chrome
+![Bookmark editor with title, URL, and emoji fields](screenshots/screenshot-3.jpg)
 
-## Installation
+![The same bookmark board in Dark mode](screenshots/screenshot-4.jpg)
 
-1. Clone this repository or download the source code
-2. Open Chrome and go to `chrome://extensions/`
-3. Enable "Developer mode" in the top right corner
-4. Click "Load unpacked" and select the extension directory
+![A fresh Chrome profile showing empty Bookmarks Bar and Other Bookmarks columns](screenshots/screenshot-5.jpg)
 
-## Usage
+</details>
 
-The extension operates primarily by replacing your new tab page with a kanban board of your bookmarks:
+## Install from source
 
-1. Open a new tab to see your bookmarks displayed in a kanban board layout
-2. Drag and drop bookmarks between columns to organize them
-3. Click on a bookmark to open it in a new tab
-4. Use the edit and delete buttons to manage your bookmarks
-5. Access settings through the extension popup by clicking the extension icon in your toolbar
-6. Use the theme selector in the header to switch between different visual themes
+Requires **Chrome 104 or later**.
 
-## Features in Detail
+1. Clone or download this repository. If you downloaded a ZIP, extract it first.
+2. In the Chrome profile you want to use, open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the directory containing `manifest.json`.
+4. Open a new tab. KanbanMark uses the bookmarks in that Chrome profile. In a fresh profile, use Chrome’s Bookmark Manager to create folders or import bookmarks.
 
-### Kanban Board Layout
-- Bookmarks are organized in columns based on your bookmark folders
-- Each column can be reordered by dragging the column header
-- Drag and drop bookmarks between columns or within a column
-- Visual feedback during drag operations
+To update an unpacked installation, update the files in the same directory and click **Reload** on the KanbanMark extension card. To restore Chrome’s default new tab page, disable KanbanMark in `chrome://extensions`.
 
-### Bookmark Management
-- Edit bookmark titles and URLs through a modal dialog
-- Delete bookmarks with confirmation
+## Settings and privacy
 
-### Layout Persistence
-- Column order is automatically saved
-- Bookmark order within columns is preserved
-- Settings are synced through your Chrome account
+Use the board’s **Settings** button or the extension’s toolbar menu to choose a theme and a **Single Line** or **Double Line** layout. **Reset Board Layout** clears the saved order of columns and cards. Edits and moves already applied to Chrome bookmarks remain in your Chrome profile.
 
-### Theme System
-- Multiple theme options available:
-  - Default: Clean and modern light theme
-  - Dark: Easy on the eyes dark theme
-  - Green: Nature-inspired green theme
-  - Purple: Elegant purple theme
-  - High Contrast: Accessibility-focused theme
-- Theme preference is automatically saved
-- System theme detection and auto-switching
-- Smooth transitions between themes
-- Consistent styling across all components
+KanbanMark reads and updates bookmarks through Chrome’s bookmarks API and saves layout and display preferences in Chrome extension storage. Chrome may sync those preferences if extension sync is enabled. To show website icons already cached by Chrome, turn on **Use cached site icons** in the toolbar menu and grant the optional permission. By default, cards use a bundled icon or the emoji you set. [Full privacy policy](https://ikw.app/kanbanmark/privacy.html)
 
-### User Interface
-- Clean and intuitive design
-- Responsive layout that adapts to screen size
-- Smooth animations and transitions
-- Current time and date display
+## Package for the Chrome Web Store
 
-## Development
+From the repository root, create a ZIP with `manifest.json` at the archive root.
 
-### Prerequisites
-- Chrome browser
-- Basic knowledge of HTML, CSS, and JavaScript
-
-### Project Structure
-```
-kanbanmark/
-├── js/
-│   ├── background.js        # Background service worker
-│   ├── popup.js             # Popup window script
-│   ├── newtab.js            # New tab page script
-│   ├── app.js               # Main application controller
-│   └── modules/             # Module directory
-│       ├── ui/              # UI components
-│       │   ├── UIManager.js # Main UI coordinator
-│       │   ├── BookmarkRenderer.js
-│       │   ├── ColumnManager.js
-│       │   ├── KanbanRenderer.js
-│       │   ├── NotificationService.js
-│       │   └── UIStateManager.js
-│       ├── bookmarkManager.js # Bookmark data management
-│       ├── modalManager.js   # Modal dialogs
-│       ├── dragManager.js    # Drag and drop functionality
-│       └── ...
-├── css/
-│   ├── popup.css
-│   ├── newtab.css
-│   ├── themes.css          # Theme definitions
-│   └── modules/            # CSS modules
-│       ├── common.css
-│       ├── drag.css
-│       ├── modal.css
-│       └── commandPalette.css
-├── lib/
-│   └── Sortable.min.js     # Third-party drag and drop library
-├── icons/
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
-├── popup.html
-├── newtab.html
-└── manifest.json
+```sh
+mkdir -p dist
+version=$(node -p 'require("./manifest.json").version')
+archive="dist/KanbanMark-$version.zip"
+zip -X -FS -r "$archive" manifest.json newtab.html popup.html privacy-policy.html LICENSE css icons lib js -x '*/.DS_Store' '*/README.md'
+unzip -t "$archive"
 ```
 
-### External Libraries
-- Sortable.js - Used for drag and drop functionality (https://github.com/SortableJS/Sortable)
+Use the [128×128 icon](icons/icon128.png) and the [1280×800 board screenshot](screenshots/screenshot-1.jpg) for the listing.
 
-### Building
-1. Clone the repository
-2. Make your changes
-3. Test the extension locally
-4. Submit a pull request
+| Dashboard field | Value |
+| --- | --- |
+| Website | https://ikw.app/kanbanmark/ |
+| Privacy policy | https://ikw.app/kanbanmark/privacy.html |
+| Support | https://ikw.app/kanbanmark/#support |
+| Single purpose | Replace Chrome’s new tab page with a board to open, search, organize, and edit Chrome bookmarks. |
 
-## Contributing
+**Suggested listing description**
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+KanbanMark turns Chrome’s new tab page into a board for your bookmarks. Click a card to open an everyday site, search by title or URL to find an older link, and drag cards between folders to organize them. You can edit bookmarks directly on the board and choose from multiple themes and two display layouts.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+KanbanMark uses bookmark access to display your links and apply your changes. It saves your layout and preferences through Chrome storage. Reading cached website icons is optional and requires a separate permission.
 
-## License
+| Permission | Reviewer justification |
+| --- | --- |
+| `bookmarks` | Read bookmark folders and links for the board and search. Apply requested bookmark edits, moves, and deletions. |
+| `storage` | Save the board layout and display preferences. Chrome may sync these settings. |
+| `favicon` (optional) | Read cached site icons for saved links when the user enables the option. |
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Extension scripts, including the drag-and-drop library, are bundled in the ZIP.
 
-## Privacy
+## License and credits
 
-This extension does not collect or transmit any personal data. All data is stored locally in your browser or synced through your Chrome account. See our [Privacy Policy](privacy-policy.html) for more details.
-
-## Support
-
-If you encounter any issues or have suggestions, please:
-
-1. Check the [Issues](https://github.com/zwpaper/kanbanmark/issues) page
-2. Create a new issue if needed
-3. Provide detailed information about the problem
-
-## Acknowledgments
-
-- Chrome Extensions API
-- Sortable.js library
-- Modern web technologies
-- Open source community
-
-## Acknowledgment
-
-This project is developed based on [bookmark-kanban-extension](https://github.com/Mchan1970/bookmark-kanban-extension).
-The original project is licensed under the MIT License.
+KanbanMark is licensed under the [MIT License](LICENSE). It builds on [Chen Yifeng’s bookmark-kanban-extension](https://github.com/Mchan1970/bookmark-kanban-extension) and uses [SortableJS](https://github.com/SortableJS/Sortable) for drag and drop.

@@ -1,11 +1,11 @@
-import { createElement, getDomain, parseTitle, getTagColor } from '../utils.js';
-import { faviconLoader } from '../faviconLoader.js';
+import { createElement, getDomain, parseTitle, getTagHue, openBookmarkUrl } from '../utils.js';
 
 export class BookmarkRenderer {
   constructor() {
     // Callbacks from outer components
     this.onBookmarkOrderChanged = null;
     this.openInNewTab = true;
+    this.useCachedFavicons = false;
   }
 
   /**
@@ -41,7 +41,8 @@ export class BookmarkRenderer {
 
     // Create favicon element
     const favicon = createElement('img', 'bookmark-icon');
-    favicon.setAttribute('data-hostname', getDomain(bookmark.url));
+    favicon.alt = '';
+    favicon.loading = 'lazy';
 
     // Handle custom favicon logic
     this.setCustomFavicon(favicon, bookmark);
@@ -60,7 +61,7 @@ export class BookmarkRenderer {
       tags.forEach(tag => {
         const tagElement = createElement('span', 'bookmark-tag');
         tagElement.textContent = tag.substring(1); // Remove #
-        tagElement.style.backgroundColor = getTagColor(tag);
+        tagElement.style.setProperty('--tag-hue', getTagHue(tag));
         tagsContainer.appendChild(tagElement);
       });
     }
@@ -112,7 +113,7 @@ export class BookmarkRenderer {
     // Add click handler to open bookmark
     item.addEventListener('click', (e) => {
       if (!e.target.closest('.bookmark-action')) {
-        window.open(bookmark.url, this.openInNewTab ? '_blank' : '_self');
+        openBookmarkUrl(bookmark.url, this.openInNewTab);
       }
     });
 
@@ -137,53 +138,25 @@ export class BookmarkRenderer {
    * @param {Object} bookmark Bookmark data
    */
   setCustomFavicon(faviconElement, bookmark) {
-    // Extract custom favicon data from bookmark title
-    const customFaviconData = this.extractCustomFaviconData(bookmark);
-
-    // Priority: emoji > custom favicon URL > default favicon loading
-    if (customFaviconData.emoji) {
-      // Convert emoji to data URL
-      faviconElement.src = this.emojiToDataUrl(customFaviconData.emoji);
-      faviconElement.dataset.loaded = 'true';
-      faviconElement.dataset.customFavicon = 'emoji';
-    } else if (customFaviconData.faviconUrl) {
-      // Use custom favicon URL
-      faviconElement.src = customFaviconData.faviconUrl;
-      faviconElement.dataset.loaded = 'true';
-      faviconElement.dataset.customFavicon = 'url';
-
-      // Add error handler to fall back to default loading
-      faviconElement.onerror = () => {
-        faviconElement.dataset.loaded = 'false';
-        faviconLoader.loadIcon(faviconElement, getDomain(bookmark.url));
-      };
-    } else {
-      // Use default favicon loading
-      faviconLoader.loadIcon(faviconElement, getDomain(bookmark.url));
-    }
-  }
-
-  /**
-   * Extract custom favicon data from bookmark title
-   * @param {Object} bookmark Bookmark data
-   * @returns {Object} Custom favicon data { faviconUrl, emoji }
-   */
-  extractCustomFaviconData(bookmark) {
-    const result = { faviconUrl: '', emoji: '' };
-
-    // Check if title contains favicon metadata
-    const faviconUrlMatch = bookmark.title.match(/\[favicon:(https?:\/\/[^\]]+)\]/);
-    const emojiMatch = bookmark.title.match(/\[emoji:([^\]]+)\]/);
-
-    if (faviconUrlMatch) {
-      result.faviconUrl = faviconUrlMatch[1];
+    const emoji = bookmark.title.match(/\[emoji:([^\]]+)\]/)?.[1];
+    const defaultIcon = chrome.runtime.getURL('icons/default-favicon.png');
+    if (emoji) {
+      faviconElement.src = this.emojiToDataUrl(emoji);
+      return;
     }
 
-    if (emojiMatch) {
-      result.emoji = emojiMatch[1];
+    if (this.useCachedFavicons && /^https?:\/\//i.test(bookmark.url)) {
+      const faviconUrl = new URL(chrome.runtime.getURL('_favicon/'));
+      faviconUrl.searchParams.set('pageUrl', bookmark.url);
+      faviconUrl.searchParams.set('size', '32');
+      faviconElement.addEventListener('error', () => {
+        faviconElement.src = defaultIcon;
+      }, { once: true });
+      faviconElement.src = faviconUrl.href;
+      return;
     }
 
-    return result;
+    faviconElement.src = defaultIcon;
   }
 
   /**

@@ -8,7 +8,6 @@ export class DisplayManager {
     this.DEFAULT_MODE = 'double';
     this.availableModes = ['single', 'double'];
     this.currentMode = this.DEFAULT_MODE;
-    this.initializeDisplayMode();
   }
 
   /**
@@ -16,39 +15,13 @@ export class DisplayManager {
    */
   async initializeDisplayMode() {
     try {
-      // Get saved display mode settings
       const savedMode = await this.getSavedMode();
-      
-      // Apply mode
-      if (savedMode && this.availableModes.includes(savedMode)) {
-        this.currentMode = savedMode;
-      }
-      
-      this.applyDisplayMode(this.currentMode);
-      
-      // Initialize display mode selector if available
-      this.initializeSelector();
+      this.applyDisplayMode(savedMode || this.DEFAULT_MODE);
     } catch (error) {
       console.error('Failed to initialize display mode:', error);
       // In case of error, apply default mode
       this.applyDisplayMode(this.DEFAULT_MODE);
     }
-  }
-
-  /**
-   * Initialize display mode selector
-   */
-  initializeSelector() {
-    const selector = document.getElementById('display-mode-selector');
-    if (!selector) return;
-    
-    // Set current mode
-    selector.value = this.currentMode;
-    
-    // Add change event listener
-    selector.addEventListener('change', (e) => {
-      this.switchDisplayMode(e.target.value);
-    });
   }
 
   /**

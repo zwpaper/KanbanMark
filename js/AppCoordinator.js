@@ -2,21 +2,16 @@ import { BookmarkManager } from './modules/bookmarkManager.js';
 import { UIManager } from './modules/ui/UIManager.js';
 import { ModalManager } from './modules/modalManager.js';
 import { DragManager } from './modules/dragManager.js';
-import { faviconLoader } from './modules/faviconLoader.js';
 import { storageManager } from './modules/storageManager.js';
 import { themeManager } from './modules/themeManager.js';
 import { displayManager } from './modules/displayManager.js';
 import { CommandPalette } from './modules/commandPalette.js';
 import { EventManager } from './modules/eventManager.js';
-import { MessageHandler } from './modules/messageHandler.js';
-import { SiteCheckManager } from './modules/siteCheckManager.js';
 import { NotificationManager } from './modules/notificationManager.js';
 
 export class AppCoordinator {
   constructor() {
     this._isDeleteOperation = false;
-    this.faviconObserver = null;
-    this.siteStatus = new Map();
 
     // 使 app 实例全局可访问
     window.app = this;
@@ -44,19 +39,6 @@ export class AppCoordinator {
       // 初始化拖拽管理器
       this.dragManager = new DragManager(this.bookmarkManager, this.uiManager);
 
-      // 初始化命令面板
-      this.commandPalette = new CommandPalette(this.bookmarkManager);
-      await this.commandPalette.initialize();
-
-      // 初始化事件管理器
-      this.eventManager = new EventManager(this);
-
-      // 初始化消息处理器
-      this.messageHandler = new MessageHandler(this);
-
-      // 初始化站点检查管理器
-      this.siteCheckManager = new SiteCheckManager(this);
-
       // 初始化通知管理器
       this.notificationManager = new NotificationManager();
 
@@ -67,14 +49,25 @@ export class AppCoordinator {
         return;
       }
 
+      // 初始化命令面板
+      this.commandPalette = new CommandPalette(this.bookmarkManager);
+      await this.commandPalette.initialize();
+
+      // 初始化事件管理器
+      this.eventManager = new EventManager(this);
+
+      const settings = await chrome.storage.sync.get('openInNewTab');
+      this.setOpenInNewTab(settings.openInNewTab !== false);
+
       // 显示加载状态
       this.uiManager.showLoading();
 
       // 设置书签变更监听器
       this.bookmarkManager.setChangeListener(() => this.handleBookmarksChange());
-      this.bookmarkManager.setRemoveListener((id) => {
-        // 直接处理 DOM，不触发完整刷新
-        this.uiManager.removeBookmarkItem(id);
+      this.bookmarkManager.initializeChangeListener();
+
+      this.uiManager.bookmarkRenderer.useCachedFavicons = await chrome.permissions.contains({
+        permissions: ['favicon']
       });
 
       // 渲染看板
@@ -85,32 +78,15 @@ export class AppCoordinator {
 
       // 添加全局事件监听器
       this.eventManager.setupEventListeners();
-
-      // 初始化图标懒加载
-      this.initializeFaviconLoading();
-
     } catch (error) {
       console.error('Failed to initialize app:', error);
-      this.uiManager.showErrorMessage();
+      this.uiManager?.showErrorMessage();
     }
   }
 
   async checkNewTabEnabled() {
-    return new Promise(resolve => {
-      chrome.storage.sync.get(['showOnNewTab'], result => {
-        resolve(result.showOnNewTab !== false); // 默认为 true
-      });
-    });
-  }
-
-  initializeFaviconLoading() {
-    if (this.faviconObserver) {
-      this.faviconObserver.disconnect();
-      this.faviconObserver = null;
-    }
-
-    // 使用新的图标加载器
-    faviconLoader.initialize();
+    const { showOnNewTab } = await chrome.storage.sync.get('showOnNewTab');
+    return showOnNewTab !== false;
   }
 
   handleBookmarksChange() {
@@ -121,7 +97,8 @@ export class AppCoordinator {
     this._bookmarkChangeTimer = setTimeout(async () => {
       try {
         // 如果正在拖拽，不更新
-        if (this.dragManager && this.dragManager.isDragging) {
+        if (this.dragManager.isDragging) {
+          this.handleBookmarksChange();
           return;
         }
 
@@ -143,12 +120,6 @@ export class AppCoordinator {
           this.dragManager.initialize();
         }
 
-        this.initializeFaviconLoading();
-
-        // 保存新布局
-        this.dragManager.saveColumnOrder();
-        this.dragManager.saveBookmarkOrder();
-
         // 使用 setTimeout 和 requestAnimationFrame 确保 DOM 已更新
         setTimeout(() => {
           requestAnimationFrame(() => {
@@ -163,9 +134,14 @@ export class AppCoordinator {
     }, 300);
   }
 
-  resetLayout() {
-    storageManager.clearAllOrderData();
-    location.reload();
+  async resetLayout() {
+    try {
+      await storageManager.clearAllOrderData();
+      location.reload();
+    } catch (error) {
+      console.error('Failed to reset layout:', error);
+      this.notificationManager.showErrorToast('Failed to reset layout');
+    }
   }
 
   async switchTheme(theme) {

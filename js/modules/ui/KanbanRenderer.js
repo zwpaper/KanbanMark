@@ -1,182 +1,94 @@
 import { storageManager } from '../storageManager.js';
 
+const legacyFolderTypes = {
+  '1': 'bookmarks-bar',
+  '2': 'other',
+  '3': 'mobile'
+};
+
 export class KanbanRenderer {
-  constructor(bookmarkManager, columnManager, bookmarkRenderer) {
+  constructor(bookmarkManager, columnManager) {
     this.bookmarkManager = bookmarkManager;
     this.columnManager = columnManager;
-    this.bookmarkRenderer = bookmarkRenderer;
   }
 
-  /**
-   * Render the entire kanban board
-   * @param {HTMLElement} container The container to render the board into
-   */
   async renderBoard(container) {
-    // Clear container
-    container.innerHTML = '';
-    
-    // Create kanban board
-    const kanbanBoard = document.createElement('div');
-    kanbanBoard.className = 'kanban-board';
-    container.appendChild(kanbanBoard);
+    const [[root], savedColumnOrder, savedBookmarkOrder] = await Promise.all([
+      this.bookmarkManager.getBookmarkTree(),
+      storageManager.getColumnOrder(),
+      storageManager.getBookmarkOrder()
+    ]);
+    const columns = this.getColumns(root?.children ?? []);
+    if (columns.length === 0) return false;
 
-    // Get bookmark tree
-    const bookmarkTree = await this.bookmarkManager.getBookmarkTree();
-    
-    // Get saved column order
-    const savedColumnOrder = await storageManager.getColumnOrder();
-    
-    // Get saved bookmark order
-    const savedBookmarkOrder = await storageManager.getBookmarkOrder();
-    
-    if (bookmarkTree && bookmarkTree.length > 0) {
-      // Process bookmark tree and apply saved order
-      await this.processBookmarkTree(bookmarkTree[0], kanbanBoard, savedColumnOrder, savedBookmarkOrder);
+    const board = document.createElement('div');
+    board.className = 'kanban-board';
+
+    const remaining = new Map(columns.map(column => [column.orderId, column]));
+    for (const orderId of savedColumnOrder ?? []) {
+      const column = remaining.get(orderId);
+      if (column) {
+        this.renderColumn(column, board, savedBookmarkOrder);
+        remaining.delete(orderId);
+      }
     }
+    for (const column of remaining.values()) {
+      this.renderColumn(column, board, savedBookmarkOrder);
+    }
+
+    container.replaceChildren(board);
+    return true;
   }
 
-  /**
-   * Process bookmark tree and apply saved order
-   */
-  async processBookmarkTree(node, container, savedColumnOrder, savedBookmarkOrder) {
-    if (!node.children) return;
-    
-    // Prepare all column data without immediate rendering
-    const columnsData = [];
-    
-    // Find bookmark bar
-    const bookmarkBar = node.children.find(child => child.id === '1');
-    if (bookmarkBar) {
-      // Process folders in bookmark bar
-      bookmarkBar.children.forEach(child => {
-        if (child.children) { // Is a folder
-          columnsData.push({
-            type: 'folder',
-            data: child
-          });
-        }
-      });
-      
-      // Create an "Uncategorized" column for direct bookmarks in bookmark bar
-      const uncategorizedBookmarks = bookmarkBar.children.filter(child => child.url);
-      if (uncategorizedBookmarks.length > 0) {
-        columnsData.push({
+  getColumns(rootFolders) {
+    const getType = folder => folder.folderType ?? legacyFolderTypes[folder.id];
+    const bars = rootFolders.filter(folder => getType(folder) === 'bookmarks-bar');
+    const primaryBar = bars.find(folder => folder.id === '1') ?? bars[0];
+    const columns = [];
+
+    for (const bar of bars) {
+      const children = bar.children ?? [];
+      const folders = children.filter(child => !child.url);
+      const bookmarks = children.filter(child => child.url);
+
+      for (const folder of folders) {
+        columns.push({ type: 'folder', folder, orderId: folder.id });
+      }
+
+      if (bookmarks.length > 0 || folders.length === 0) {
+        const title = bars.length > 1
+          ? this.storageTitle(bar)
+          : bookmarks.length > 0 ? 'Uncategorized' : bar.title;
+        // Keep the existing saved order key for the primary bookmark bar.
+        const orderId = bar === primaryBar ? 'uncategorized' : bar.id;
+        columns.push({
           type: 'uncategorized',
-          title: 'Uncategorized',
-          data: uncategorizedBookmarks
+          folder: { ...bar, title, children: bookmarks },
+          orderId
         });
       }
     }
-    
-    // Process "Other Bookmarks"
-    const otherBookmarks = node.children.find(child => child.id === '2');
-    if (otherBookmarks) {
-      columnsData.push({
-        type: 'special',
-        data: otherBookmarks
-      });
+
+    for (const type of ['other', 'mobile']) {
+      const folders = rootFolders.filter(folder => getType(folder) === type);
+      for (const folder of folders) {
+        const title = folders.length > 1 ? this.storageTitle(folder) : folder.title;
+        columns.push({ type: 'special', folder: { ...folder, title }, orderId: folder.id });
+      }
     }
-    
-    // Process "Mobile Bookmarks"
-    const mobileBookmarks = node.children.find(child => child.id === '3');
-    if (mobileBookmarks) {
-      columnsData.push({
-        type: 'special',
-        data: mobileBookmarks
-      });
-    }
-    
-    // Determine which columns to render and in what order
-    const orderedColumns = this.determineColumnOrder(columnsData, savedColumnOrder);
-    
-    // Render ordered columns
-    orderedColumns.forEach(col => {
-      this.renderColumn(col, container, savedBookmarkOrder);
-    });
+
+    return columns;
   }
-  
-  /**
-   * Determine column order based on saved order
-   */
-  determineColumnOrder(columnsData, savedColumnOrder) {
-    // If no saved order, return original order
-    if (!savedColumnOrder || savedColumnOrder.length === 0) {
-      return [...columnsData];
-    }
-    
-    // Arrange columns according to saved order
-    const orderedColumns = [];
-    
-    // First find all matching columns
-    savedColumnOrder.forEach(columnId => {
-      let matchColumn;
-      
-      if (columnId === 'uncategorized') {
-        // Handle uncategorized column
-        matchColumn = columnsData.find(col => col.type === 'uncategorized');
-      } else {
-        // Handle regular folders and special folders
-        matchColumn = columnsData.find(col => {
-          if (col.type === 'folder') return col.data.id === columnId;
-          if (col.type === 'special') return col.data.id === columnId;
-          return false;
-        });
-      }
-      
-      if (matchColumn) {
-        orderedColumns.push(matchColumn);
-      }
-    });
-    
-    // Add columns not in saved order
-    columnsData.forEach(col => {
-      let columnId;
-      
-      if (col.type === 'uncategorized') {
-        columnId = 'uncategorized';
-      } else if (col.type === 'folder' || col.type === 'special') {
-        columnId = col.data.id;
-      }
-      
-      if (columnId && !savedColumnOrder.includes(columnId)) {
-        orderedColumns.push(col);
-      } else if (!columnId) {
-        // Handle special columns without IDs
-        orderedColumns.push(col);
-      }
-    });
-    
-    return orderedColumns;
+
+  storageTitle(folder) {
+    return `${folder.title} (${folder.syncing ? 'Google Account' : 'On this device'})`;
   }
-  
-  /**
-   * Render a single column
-   */
-  renderColumn(columnData, container, savedBookmarkOrder) {
-    switch(columnData.type) {
-      case 'folder':
-        this.columnManager.renderFolderColumn(columnData.data, container, savedBookmarkOrder);
-        break;
-      case 'uncategorized':
-        this.columnManager.renderSpecialColumn(
-          columnData.title, 
-          columnData.data, 
-          container, 
-          null, 
-          'uncategorized',
-          savedBookmarkOrder
-        );
-        break;
-      case 'special':
-        this.columnManager.renderSpecialColumn(
-          columnData.data.title, 
-          columnData.data.children || [], 
-          container, 
-          columnData.data.id,
-          'special',
-          savedBookmarkOrder
-        );
-        break;
+
+  renderColumn({ type, folder, orderId }, container, savedBookmarkOrder) {
+    if (type === 'folder') {
+      this.columnManager.renderFolderColumn(folder, container, savedBookmarkOrder);
+    } else {
+      this.columnManager.renderSpecialColumn(folder, type, orderId, container, savedBookmarkOrder);
     }
   }
-} 
+}

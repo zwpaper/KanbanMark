@@ -89,19 +89,29 @@ export const parseTitle = (title) => {
 };
 
 /**
- * Get a consistent color for a tag
+ * Get a consistent color hue for a tag
  * @param {string} tag The tag string
- * @returns {string} HSL color string
+ * @returns {number} Hue in degrees
  */
-export const getTagColor = (tag) => {
+export const getTagHue = (tag) => {
   let hash = 0;
   for (let i = 0; i < tag.length; i++) {
     hash = tag.charCodeAt(i) + ((hash << 5) - hash);
   }
 
-  const hue = (hash * 137.5) % 360;
-  const saturation = 60 + (hash % 21);
-  const lightness = 45 + (hash % 11);
-
-  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+  return (hash * 137.5) % 360;
 };
+
+export function openBookmarkUrl(value, inNewTab = true) {
+  const url = new URL(value);
+  if (url.protocol === 'javascript:' || url.protocol === 'data:') {
+    // Bookmarklets belong on the page where the user wants to run them.
+    return;
+  }
+
+  if (inNewTab) {
+    window.open(url.href, '_blank', 'noopener,noreferrer');
+  } else {
+    window.location.assign(url.href);
+  }
+}

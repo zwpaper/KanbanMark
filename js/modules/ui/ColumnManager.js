@@ -57,54 +57,34 @@ export class ColumnManager {
     container.appendChild(column);
   }
 
-  /**
-   * Render a special column (uncategorized or system folder)
-   * @param {string} title Column title
-   * @param {Array} bookmarks Bookmarks array
-   * @param {HTMLElement} container Container to append to
-   * @param {string} folderId Folder ID (null for uncategorized)
-   * @param {string} type Column type ('uncategorized' or 'special')
-   * @param {Object} savedBookmarkOrder Saved bookmark order
-   */
-  renderSpecialColumn(title, bookmarks, container, folderId, type, savedBookmarkOrder) {
+  renderSpecialColumn(folder, type, orderId, container, savedBookmarkOrder) {
     const column = createElement('div', 'kanban-column');
     column.dataset.columnType = type;
-    column.dataset.folderId = folderId;
+    column.dataset.folderId = folder.id;
+    column.dataset.orderId = orderId;
 
-    // Create header
-    const header = this.createColumnHeader(title, bookmarks.length);
-    column.appendChild(header);
+    column.appendChild(this.createColumnHeader(folder.title, this.countBookmarksInFolder(folder)));
 
-    // Add double-click event handling for title editing
-    this.setupTitleEditHandling(header, column);
-
-    // Create bookmark list
     const bookmarkList = createElement('div', 'bookmark-list');
+    const children = folder.children ?? [];
+    const directBookmarks = children.filter(bookmark => bookmark.url);
+    this.sortBookmarks(directBookmarks);
+    const savedOrder = savedBookmarkOrder?.[orderId];
 
-    // Determine the correct column ID for storage
-    const columnStorageId = column.dataset.columnType === 'uncategorized' ?
-      'uncategorized' : folderId;
-
-      const directBookmarks = bookmarks.filter(bookmark => bookmark.url);
-      this.sortBookmarks(directBookmarks);
-
-      // If there's saved bookmark order, render in order
-      if (columnStorageId && savedBookmarkOrder && savedBookmarkOrder[columnStorageId]) {
-        this.renderOrderedBookmarks(directBookmarks, bookmarkList, savedBookmarkOrder[columnStorageId]);
-      } else {
-        // Render in sorted order
-        directBookmarks.forEach(bookmark => {
-          const bookmarkItem = this.bookmarkRenderer.createBookmarkItem(bookmark);
-          bookmarkList.appendChild(bookmarkItem);
-        });
+    if (savedOrder) {
+      this.renderOrderedBookmarks(directBookmarks, bookmarkList, savedOrder);
+    } else {
+      for (const bookmark of directBookmarks) {
+        bookmarkList.appendChild(this.bookmarkRenderer.createBookmarkItem(bookmark));
       }
+    }
 
-      // Render subfolders
-      bookmarks.forEach(bookmark => {
-        if (bookmark.children) {
-          this.renderSubfolderGroup(bookmark, bookmarkList, savedBookmarkOrder);
-        }
-      });
+    for (const child of children) {
+      if (child.children) {
+        this.renderSubfolderGroup(child, bookmarkList, savedBookmarkOrder);
+      }
+    }
+
     column.appendChild(bookmarkList);
     container.appendChild(column);
   }
@@ -120,7 +100,7 @@ export class ColumnManager {
 
     // Add drag handle
     const dragHandle = createElement('div', 'column-drag-handle');
-    dragHandle.innerHTML = '⠿';
+    dragHandle.setAttribute('aria-hidden', 'true');
     dragHandle.title = 'Drag to reorder';
     header.appendChild(dragHandle);
 
@@ -164,26 +144,7 @@ export class ColumnManager {
     const titleElement = columnElement.querySelector('.column-title');
     const originalTitle = titleElement.textContent;
 
-    // Check if it's a special column
-    if (columnType === 'uncategorized') {
-      this.notificationService.showToast(
-        'Uncategorized column cannot be renamed. You can drag these bookmarks to other columns to organize them.',
-        'info',
-        5000
-      );
-      return;
-    }
-
-    // Check if it's a Chrome special folder
-    if (folderId === '2' || folderId === '3') {
-      const folderName = folderId === '2' ? 'Other Bookmarks' : 'Mobile Bookmarks';
-      this.notificationService.showToast(
-        `"${folderName}" is a Chrome special folder and cannot be renamed directly. Consider creating a new folder and organizing these bookmarks into more meaningful categories.`,
-        'info',
-        5000
-      );
-      return;
-    }
+    if (columnType !== 'folder') return;
 
     // Create edit input box
     const inputElement = document.createElement('input');

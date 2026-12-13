@@ -17,14 +17,6 @@ export class EventManager {
       
       const target = e.target;
       
-      // 处理检查站点按钮点击
-      if (target.closest('#check-sites-button')) {
-        e.preventDefault();
-        e.stopPropagation();
-        this.app.siteCheckManager.handleSiteCheck();
-        return;
-      }
-      
       // 处理设置按钮点击
       if (target.closest('#settings-button')) {
         e.preventDefault();

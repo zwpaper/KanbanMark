@@ -1,6 +1,6 @@
 // js/modules/commandPalette.js
 
-import { createElement } from './utils.js';
+import { createElement, openBookmarkUrl } from './utils.js';
 
 /**
  * Command Palette - VS Code style quick search
@@ -14,6 +14,8 @@ export class CommandPalette {
     this.selectedIndex = 0;
     this.initialized = false;
     this.boundKeydownHandler = this.handleGlobalKeydown.bind(this);
+    this.searchButton = document.getElementById('search-button');
+    this.previousFocus = null;
   }
 
   /**
@@ -85,6 +87,9 @@ export class CommandPalette {
    * Setup event listeners
    */
   setupEventListeners() {
+    this.searchButton.disabled = false;
+    this.searchButton.addEventListener('click', () => this.show());
+
     // Input events
     this.input.addEventListener('input', () => this.handleSearch());
     this.input.addEventListener('keydown', (e) => this.handleKeydown(e));
@@ -138,6 +143,8 @@ export class CommandPalette {
   async show() {
     if (this.isVisible) return;
     
+    this.previousFocus = document.activeElement;
+
     // Load bookmarks
     await this.loadBookmarks();
     
@@ -164,6 +171,7 @@ export class CommandPalette {
     this.overlay.classList.remove('active');
     this.isVisible = false;
     this.input.blur();
+    this.previousFocus?.focus();
   }
 
   /**
@@ -363,7 +371,7 @@ export class CommandPalette {
    * @param {Object} bookmark 书签对象
    */
   openBookmark(bookmark) {
-    window.open(bookmark.url, '_blank');
+    openBookmarkUrl(bookmark.url);
     this.hide();
   }
 

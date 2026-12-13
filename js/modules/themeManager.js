@@ -8,9 +8,8 @@ export class ThemeManager {
   constructor() {
     this.STORAGE_KEY = 'bookmark_board_theme';
     this.DEFAULT_THEME = 'default';
-    this.availableThemes = ['default', 'dark', 'green', 'purple', 'high-contrast'];
+    this.availableThemes = ['default', 'dark', 'green', 'purple', 'high-contrast', 'ocean', 'sunset', 'rose'];
     this.currentTheme = this.DEFAULT_THEME;
-    this.initializeTheme();
   }
 
   /**
@@ -18,20 +17,8 @@ export class ThemeManager {
    */
   async initializeTheme() {
     try {
-      // Get saved theme settings
-      const savedTheme = await this.getSavedTheme();
-      
-      // Apply theme
-      if (savedTheme && this.availableThemes.includes(savedTheme)) {
-        this.currentTheme = savedTheme;
-      } else {
-        // Check system preference
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        this.currentTheme = prefersDark ? 'dark' : 'default';
-      }
-      
-      this.applyTheme(this.currentTheme);
-      
+      await this.refreshTheme();
+
       // Set up system theme change listener
       this.setupSystemThemeListener();
     } catch (error) {
@@ -39,6 +26,12 @@ export class ThemeManager {
       // In case of error, apply default theme
       this.applyTheme(this.DEFAULT_THEME);
     }
+  }
+
+  async refreshTheme() {
+    const savedTheme = await this.getSavedTheme();
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    this.applyTheme(savedTheme || (prefersDark ? 'dark' : 'default'));
   }
 
   /**

@@ -10,13 +10,6 @@ export class StorageManager {
       COLUMN_ORDER: 'bookmark_board_column_order',
       BOOKMARK_ORDER: 'bookmark_board_bookmark_order'
     };
-    
-    // Special column identifiers
-    this.SPECIAL_COLUMNS = {
-      UNCATEGORIZED: 'uncategorized',
-      OTHER_BOOKMARKS: '2',  // Chrome assigns ID '2' to "Other Bookmarks"
-      MOBILE_BOOKMARKS: '3'  // Chrome assigns ID '3' to "Mobile Bookmarks"
-    };
   }
 
   /**
@@ -24,16 +17,10 @@ export class StorageManager {
    * @param {Array} columns Column elements array
    */
   saveColumnOrder(columns) {
-    const columnOrder = Array.from(columns).map(column => {
-      // Check for special column types
-      if (column.dataset.columnType === 'uncategorized') {
-        return this.SPECIAL_COLUMNS.UNCATEGORIZED;
-      }
-      
-      // Otherwise use the folder ID
-      return column.dataset.folderId || null;
-    }).filter(id => id !== null); // Filter out any null values
-    
+    const columnOrder = Array.from(columns, column =>
+      column.dataset.orderId || column.dataset.folderId
+    ).filter(Boolean);
+
     chrome.storage.sync.set({ [this.STORAGE_KEYS.COLUMN_ORDER]: columnOrder }, () => {
       if (chrome.runtime.lastError) {
         console.error('Failed to save column order:', chrome.runtime.lastError);
@@ -95,16 +82,10 @@ export class StorageManager {
    * Clear all saved order data
    */
   clearAllOrderData() {
-    chrome.storage.sync.remove([
+    return chrome.storage.sync.remove([
       this.STORAGE_KEYS.COLUMN_ORDER,
       this.STORAGE_KEYS.BOOKMARK_ORDER
-    ], () => {
-      if (chrome.runtime.lastError) {
-        console.error('Failed to clear order data:', chrome.runtime.lastError);
-      } else {
-        console.log('All order data cleared');
-      }
-    });
+    ]);
   }
 
   /**
@@ -118,14 +99,7 @@ export class StorageManager {
     const columns = document.querySelectorAll('.kanban-column');
     
     columns.forEach(column => {
-      // Handle both folder ID and special column types
-      let columnId = column.dataset.folderId;
-      
-      // If it's an uncategorized column, use the special ID
-      if (column.dataset.columnType === 'uncategorized') {
-        columnId = this.SPECIAL_COLUMNS.UNCATEGORIZED;
-      }
-      
+      const columnId = column.dataset.orderId || column.dataset.folderId;
       if (!columnId) return;
       
       const bookmarkList = column.querySelector('.bookmark-list');

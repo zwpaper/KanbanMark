@@ -1,10 +1,9 @@
 import { createElement } from './utils.js';
 
 export class ModalManager {
-  constructor(bookmarkManager, uiManager, app) {
+  constructor(bookmarkManager, uiManager) {
     this.bookmarkManager = bookmarkManager;
     this.uiManager = uiManager;
-    this.app = app;
     this.activeModal = null;
     this.initializeModals();
   }
@@ -61,15 +60,9 @@ export class ModalManager {
             <input type="url" id="bookmarkUrl" required>
           </div>
           <div class="form-group">
-            <label for="bookmarkFaviconUrl">Favicon URL (optional)</label>
-            <input type="url" id="bookmarkFaviconUrl" placeholder="https://api.xinac.net/icon/?url=https://www.google.com">
-            <small class="form-help">Custom favicon URL for this bookmark</small>
-            <small class="form-help">💡 https://api.xinac.net/icon is a good place to fetch favicon, e.g. https://api.xinac.net/icon/?url=https://www.google.com</small>
-          </div>
-          <div class="form-group">
             <label for="bookmarkEmoji">Emoji (optional)</label>
             <input type="text" id="bookmarkEmoji" placeholder="🔖" maxlength="4">
-            <small class="form-help">Use emoji as favicon (takes priority over URL)</small>
+            <small class="form-help">Use an emoji as the bookmark icon</small>
           </div>
           <div class="form-actions">
             <button type="button" class="btn-cancel">Cancel</button>
@@ -82,11 +75,10 @@ export class ModalManager {
     // Add keyboard event handling
     const titleInput = modal.querySelector('#bookmarkTitle');
     const urlInput = modal.querySelector('#bookmarkUrl');
-    const faviconUrlInput = modal.querySelector('#bookmarkFaviconUrl');
     const emojiInput = modal.querySelector('#bookmarkEmoji');
 
     // Prevent backspace key from triggering history navigation in input fields
-    [titleInput, urlInput, faviconUrlInput, emojiInput].forEach(input => {
+    [titleInput, urlInput, emojiInput].forEach(input => {
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Backspace' && !e.target.value) {
           e.preventDefault();
@@ -128,7 +120,6 @@ export class ModalManager {
     const form = modal.querySelector('#editBookmarkForm');
     const titleInput = modal.querySelector('#bookmarkTitle');
     const urlInput = modal.querySelector('#bookmarkUrl');
-    const faviconUrlInput = modal.querySelector('#bookmarkFaviconUrl');
     const emojiInput = modal.querySelector('#bookmarkEmoji');
 
     // Extract custom favicon data first
@@ -138,14 +129,13 @@ export class ModalManager {
     const { cleanTitle } = this.parseTitle(bookmark.title);
     titleInput.value = cleanTitle || bookmark.title;
     urlInput.value = bookmark.url;
-    faviconUrlInput.value = customFaviconData.faviconUrl || '';
     emojiInput.value = customFaviconData.emoji || '';
 
     // Bind form submit event
     form.onsubmit = async (e) => {
       e.preventDefault();
       await this.handleBookmarkEdit(bookmark.id, {
-        title: this.buildTitleWithFaviconData(titleInput.value, faviconUrlInput.value, emojiInput.value),
+        title: this.buildTitleWithFaviconData(titleInput.value, customFaviconData.faviconUrl, emojiInput.value),
         url: urlInput.value
       });
     };
@@ -495,9 +485,8 @@ export class ModalManager {
       return { cleanTitle: '' };
     }
 
-    // Remove tags and favicon metadata from title
-    let cleanTitle = title.replace(/#\w+/g, '').trim();
-    cleanTitle = cleanTitle.replace(/\[favicon:[^\]]+\]/g, '').replace(/\[emoji:[^\]]+\]/g, '').trim();
+    // Preserve editable tags while hiding favicon metadata.
+    const cleanTitle = title.replace(/\[favicon:[^\]]+\]/g, '').replace(/\[emoji:[^\]]+\]/g, '').trim();
 
     return { cleanTitle };
   }
@@ -516,7 +505,8 @@ export class ModalManager {
     // Add favicon metadata
     if (emoji && emoji.trim()) {
       title += ` [emoji:${emoji.trim()}]`;
-    } else if (faviconUrl && faviconUrl.trim()) {
+    }
+    if (faviconUrl && faviconUrl.trim()) {
       title += ` [favicon:${faviconUrl.trim()}]`;
     }
 

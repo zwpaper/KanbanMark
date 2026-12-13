@@ -9,45 +9,62 @@
 </head>
 <body>
   <div class="popup-container">
-    <h2>KanbanMark Settings</h2>
-
-    <div class="form-group">
-      <label for="show-on-newtab">
-        <input type="checkbox" id="show-on-newtab" checked>
-        Show board on new tab
-      </label>
+    <div class="popup-heading">
+      <img src="icons/icon32.png" alt="" width="24" height="24">
+      <h2>KanbanMark Settings</h2>
     </div>
 
-    <div class="form-group">
-      <label for="theme-selector">Theme</label>
-      <select id="theme-selector" class="theme-selector">
-        <option value="default">Default (Light Blue)</option>
-        <option value="dark">Dark</option>
-        <option value="green">Green</option>
-        <option value="purple">Purple</option>
-        <option value="high-contrast">High Contrast</option>
-      </select>
-    </div>
+    <fieldset disabled aria-label="Board settings">
+      <div class="form-group">
+        <label class="checkbox-label" for="show-on-newtab">
+          <input type="checkbox" id="show-on-newtab" checked>
+          Show bookmark board
+        </label>
+      </div>
 
-    <div class="form-group">
-      <label for="display-mode-selector">Display Mode</label>
-      <select id="display-mode-selector" class="display-mode-selector">
-        <option value="double">Double Line</option>
-        <option value="single">Single Line</option>
-      </select>
-    </div>
+      <div class="form-group">
+        <label for="theme-selector">Theme</label>
+        <select id="theme-selector" class="theme-selector">
+          <option value="default">Indigo (Default)</option>
+          <option value="dark">Dark</option>
+          <option value="ocean">Ocean Blue</option>
+          <option value="sunset">Sunset Coral</option>
+          <option value="rose">Modern Rose</option>
+          <option value="green">Green</option>
+          <option value="purple">Purple</option>
+          <option value="high-contrast">High Contrast</option>
+        </select>
+      </div>
 
-    <div class="form-group">
-      <button id="refresh-bookmarks">Refresh Bookmarks</button>
-      <button id="refresh-favicons">Refresh Favicons</button>
-    </div>
+      <div class="form-group">
+        <label for="display-mode-selector">Display Mode</label>
+        <select id="display-mode-selector" class="display-mode-selector">
+          <option value="double">Double Line</option>
+          <option value="single">Single Line</option>
+        </select>
+      </div>
 
-    <div class="form-group">
-      <button id="reset-layout" class="button-secondary">Reset Board Layout</button>
-    </div>
+      <div class="form-group">
+        <button id="refresh-bookmarks">Refresh Bookmarks</button>
+      </div>
 
+      <div class="form-group">
+        <button id="reset-layout" class="button-secondary">Reset Board Layout</button>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label" for="cached-icons">
+          <input type="checkbox" id="cached-icons" aria-describedby="cached-icons-help">
+          Use cached site icons
+        </label>
+        <small id="cached-icons-help">Reads icons stored by Chrome for your bookmarks.</small>
+      </div>
+    </fieldset>
+
+    <p id="status" role="status"></p>
     <footer>
-      <p>KanbanMark v0.1.2</p>
+      <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a>
+      <span id="version"></span>
     </footer>
   </div>
 

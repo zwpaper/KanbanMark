@@ -366,3 +366,61 @@
 [data-theme="high-contrast"] .bookmark-item.highlight .bookmark-title {
   color: inherit !important;
 }
+
+/* Default light theme */
+:root:not([data-theme]) .command-palette-overlay {
+  background-color: rgba(32, 38, 59, 0.38);
+}
+
+:root:not([data-theme]) .command-palette {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
+
+:root:not([data-theme]) .command-input {
+  color: var(--text-primary);
+  border-bottom-color: var(--border-color);
+}
+
+:root:not([data-theme]) :is(.command-item-path, .command-empty, .command-shortcuts) {
+  color: var(--text-light);
+}
+
+:root:not([data-theme]) .command-input::placeholder {
+  color: var(--text-light);
+  opacity: 1;
+}
+
+:root:not([data-theme]) .command-input:focus {
+  border-bottom-color: var(--accent-border);
+}
+
+:root:not([data-theme]) .command-item:hover {
+  background-color: var(--bg-light);
+}
+
+:root:not([data-theme]) .command-item.selected {
+  background-color: var(--accent-tint);
+  border-left-color: var(--primary-color);
+}
+
+:root:not([data-theme]) .command-item-title {
+  color: var(--text-primary);
+}
+
+:root:not([data-theme]) .command-item-url {
+  color: var(--primary-dark);
+  opacity: 1;
+}
+
+:root:not([data-theme]) .command-shortcuts {
+  border-top-color: var(--border-color);
+  flex-wrap: wrap;
+  gap: 0.5rem 0.875rem;
+}
+
+:root:not([data-theme]) .command-key {
+  background: var(--bg-light);
+  color: var(--text-secondary);
+}

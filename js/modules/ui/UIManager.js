@@ -22,8 +22,7 @@ export class UIManager {
     // Initialize kanban renderer with all required dependencies
     this.kanbanRenderer = new KanbanRenderer(
       this.bookmarkManager,
-      this.columnManager,
-      this.bookmarkRenderer
+      this.columnManager
     );
     
     // Initialize UI components
@@ -49,15 +48,9 @@ export class UIManager {
    */
   async renderKanban() {
     try {
-      // Clear container
-      this.container.innerHTML = '';
-      
-      // Get bookmark tree
-      const bookmarkTree = await this.bookmarkManager.getBookmarkTree();
-      
-      // Render board
-      await this.kanbanRenderer.renderBoard(this.container, bookmarkTree);
-      
+      const hasColumns = await this.kanbanRenderer.renderBoard(this.container);
+      if (!hasColumns) this.uiStateManager.showEmptyState();
+
     } catch (error) {
       console.error('Failed to render kanban:', error);
       this.uiStateManager.showError('Failed to load bookmarks');

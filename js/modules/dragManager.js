@@ -148,16 +148,8 @@ export class DragManager {
     try {
       const bookmarkId = evt.item.dataset.bookmarkId;
       const targetColumn = evt.to.closest('.kanban-column');
-      let newFolderId;
-      
-      // Handle special column types
-      if (targetColumn.dataset.columnType === 'uncategorized') {
-        // Move to bookmarks bar (id: '1') when moving to uncategorized
-        newFolderId = '1'; 
-      } else {
-        newFolderId = targetColumn.dataset.folderId;
-      }
-      
+      const newFolderId = targetColumn.dataset.folderId;
+
       // Get new position index
       const newIndex = Array.from(evt.to.children).indexOf(evt.item);
       

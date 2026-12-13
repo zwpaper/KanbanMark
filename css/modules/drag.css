@@ -132,3 +132,13 @@ body.dragging .bookmark-drag-handle {
   cursor: move;
   user-select: none;
 }
+
+:root:not([data-theme]) :is(.column-chosen, .bookmark-chosen) {
+  background-color: var(--accent-tint) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+:root:not([data-theme]) :is(.column-ghost, .bookmark-ghost, .sortable-ghost) {
+  background-color: var(--accent-tint) !important;
+  border: 1px dashed var(--primary-color) !important;
+}

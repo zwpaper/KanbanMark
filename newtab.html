@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KanbanMark</title>
+  <link rel="icon" href="icons/icon16.png">
   <link rel="stylesheet" href="css/modules/common.css">
   <link rel="stylesheet" href="css/modules/drag.css">
   <link rel="stylesheet" href="css/modules/modal.css">
@@ -15,18 +16,18 @@
 <body>
   <header>
     <div class="header-left">
+      <img class="brand-icon" src="icons/icon48.png" alt="" width="32" height="32">
       <h1>KanbanMark</h1>
     </div>
     <div class="header-controls">
-      <div id="check-sites-button" class="header-button" title="Check bookmarks availability">
-        <span class="check-icon">🔍</span>
-        <span class="check-text">Check Sites</span>
-        <span class="check-progress" style="display: none;">0/0</span>
-      </div>
-      <div id="settings-button" class="header-button" title="Open settings">
-        <span class="settings-icon">⚙️</span>
+      <button type="button" id="search-button" class="header-button" aria-label="Search bookmarks" disabled>
+        <span class="search-icon" aria-hidden="true"></span>
+        <span class="search-label">Search bookmarks</span>
+      </button>
+      <button type="button" id="settings-button" class="header-button" aria-label="Open settings">
+        <span class="settings-icon" aria-hidden="true">⚙</span>
         <span class="settings-text">Settings</span>
-      </div>
+      </button>
       <div id="current-date"></div>
       <div id="current-time"></div>
     </div>
@@ -38,39 +39,6 @@
       <p>Loading your bookmarks...</p>
     </div>
   </main>
-
-  <!-- Edit Modal -->
-  <div id="editModal" class="modal">
-    <div class="modal-content">
-      <h2>Edit Bookmark</h2>
-      <form id="editBookmarkForm">
-        <div class="form-group">
-          <label for="bookmarkTitle">Title</label>
-          <input type="text" id="bookmarkTitle" required>
-        </div>
-        <div class="form-group">
-          <label for="bookmarkUrl">URL</label>
-          <input type="url" id="bookmarkUrl" required>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn-cancel" onclick="closeEditModal()">Cancel</button>
-          <button type="submit" class="btn-save">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Confirm Delete Modal -->
-  <div id="confirmModal" class="modal">
-    <div class="modal-content confirm-content">
-      <h2>Delete Bookmark</h2>
-      <p class="confirm-message">Are you sure you want to delete "<span id="bookmarkTitle"></span>"?</p>
-      <div class="form-actions">
-        <button type="button" class="btn-cancel" id="cancelDelete">Cancel</button>
-        <button type="button" class="btn-delete" id="confirmDelete">Delete</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Settings Modal (New) -->
   <div id="settingsModal" class="modal">

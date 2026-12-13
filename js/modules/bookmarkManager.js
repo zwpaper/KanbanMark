@@ -4,56 +4,21 @@
  */
 export class BookmarkManager {
   constructor() {
-    // Cache bookmark tree to reduce API calls
-    this.bookmarkTree = null;
-    
-    // Register bookmark change listener
     this.changeListener = null;
-    this.removeListener = null;
   }
 
-  /**
-   * Initialize bookmark change listener
-   */
   initializeChangeListener() {
-    // Remove existing listener and handle different events separately
-    chrome.bookmarks.onCreated.addListener(this.handleBookmarkCreated.bind(this));
-    chrome.bookmarks.onMoved.addListener(this.handleBookmarkMoved.bind(this));
-    chrome.bookmarks.onChanged.addListener(this.handleBookmarkChanged.bind(this));
-    chrome.bookmarks.onRemoved.addListener(this.handleBookmarkRemoved.bind(this));
+    const notify = () => this.changeListener?.();
+    chrome.bookmarks.onCreated.addListener(notify);
+    chrome.bookmarks.onMoved.addListener(notify);
+    chrome.bookmarks.onChanged.addListener(notify);
+    chrome.bookmarks.onRemoved.addListener(notify);
+    chrome.bookmarks.onChildrenReordered.addListener(notify);
+    chrome.bookmarks.onImportEnded.addListener(notify);
   }
 
-  /**
-   * Handle bookmark deletion
-   */
-  handleBookmarkRemoved(id, removeInfo) {
-    // Special handling for delete event
-    // Only update internal cache, do not trigger full refresh
-    if (this.bookmarkTree) {
-      this.removeBookmarkFromTree(id);
-    }
-    // Trigger delete-specific callback
-    if (this.removeListener) {
-      this.removeListener(id);
-    }
-    // Trigger general change callback to update UI
-    if (this.changeListener) {
-      this.changeListener();
-    }
-  }
-
-  /**
-   * Refresh bookmark tree cache
-   */
-  async refreshBookmarkTree() {
-    try {
-      const tree = await this.getBookmarkTree();
-      this.bookmarkTree = tree;
-      // Trigger update event
-      this.changeListener?.();
-    } catch (error) {
-      console.error('Failed to refresh bookmark tree:', error);
-    }
+  refreshBookmarkTree() {
+    this.changeListener?.();
   }
 
   /**
@@ -209,11 +174,4 @@ export class BookmarkManager {
     this.changeListener = callback;
   }
 
-  /**
-   * Set bookmark delete callback function
-   * @param {Function} callback Callback function
-   */
-  setRemoveListener(callback) {
-    this.removeListener = callback;
-  }
 }

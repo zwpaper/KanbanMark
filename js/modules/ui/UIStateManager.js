@@ -36,19 +36,22 @@ export class UIStateManager {
   showDisabledMessage() {
     this.container.innerHTML = `
       <div class="disabled-message">
-        <h2>KanbanMark is disabled on new tab</h2>
-        <p>You can enable it in the extension settings.</p>
-        <button id="enable-newtab" class="btn-primary">Enable on New Tab</button>
+        <h2>Bookmark board is hidden</h2>
+        <p>To restore Chrome’s default new tab page, disable KanbanMark in Chrome’s extension settings.</p>
+        <button id="enable-newtab" class="btn-primary">Show bookmark board</button>
       </div>
     `;
 
     // Add event listener to the enable button
     const enableButton = document.getElementById('enable-newtab');
     if (enableButton) {
-      enableButton.addEventListener('click', () => {
-        chrome.storage.sync.set({ showOnNewTab: true }, () => {
+      enableButton.addEventListener('click', async () => {
+        try {
+          await chrome.storage.sync.set({ showOnNewTab: true });
           location.reload();
-        });
+        } catch (error) {
+          this.showError('Failed to show the bookmark board.');
+        }
       });
     }
   }
@@ -59,11 +62,14 @@ export class UIStateManager {
   showEmptyState() {
     this.container.innerHTML = `
       <div class="empty-state">
-        <h2>No Bookmarks Found</h2>
-        <p>You don't have any bookmarks in your bookmark bar yet.</p>
-        <p>Add some bookmarks to get started!</p>
+        <h2>No bookmark folders to show</h2>
+        <p>Create a folder in Chrome to start organizing your bookmarks.</p>
+        <button type="button" class="btn-primary">Open Chrome Bookmark Manager</button>
       </div>
     `;
+    this.container.querySelector('button').addEventListener('click', () => {
+      chrome.tabs.create({ url: 'chrome://bookmarks/' });
+    });
   }
 
   /**
